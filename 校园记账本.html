@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园记账本 - 学生消费管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            font-weight: 600;
+            text-align: center;
+            flex: 1;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: #6a11cb;
+            color: white;
+        }
+        
+        .tab:hover:not(.active) {
+            background: #f0f0f0;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            padding: 25px;
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .card h2 {
+            color: #2575fc;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card h2 i {
+            font-size: 1.8rem;
+        }
+        
+        .stats-container {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-box {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-box h3 {
+            color: #6a11cb;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+        
+        .stat-box .amount {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #2575fc;
+        }
+        
+        .stat-box.limit-exceeded .amount {
+            color: #ff3860;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #444;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: #6a11cb;
+            outline: none;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #6a11cb;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2575fc;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #ff3860;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #ff2b56;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #23d160;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #22bb5a;
+            transform: translateY(-2px);
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.9rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .category-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: #eef4ff;
+            color: #2575fc;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .alert-warning {
+            background: #fff5f7;
+            color: #ff3860;
+            border-left: 5px solid #ff3860;
+        }
+        
+        .alert-info {
+            background: #eff5ff;
+            color: #2575fc;
+            border-left: 5px solid #2575fc;
+        }
+        
+        .category-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .category-item {
+            background: #eef4ff;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .limit-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+        
+        .report-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        
+        .month-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .month-summary-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+        
+        .month-summary-item h4 {
+            color: #6a11cb;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .month-summary-item .value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #2575fc;
+        }
+        
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .stats-container {
+                flex-direction: column;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .report-controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-book"></i> 校园记账本</h1>
+            <p>轻松管理您的日常开支，培养良好消费习惯</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="overview">总览</div>
+            <div class="tab" data-tab="expenses">消费记录</div>
+            <div class="tab" data-tab="reports">月度报表</div>
+            <div class="tab" data-tab="settings">设置</div>
+        </div>
+        
+        <div class="tab-content active" id="overview">
+            <div class="stats-container">
+                <div class="stat-box">
+                    <h3>本月已消费</h3>
+                    <div class="amount" id="total-spent">¥ 0.00</div>
+                </div>
+                <div class="stat-box">
+                    <h3>本月剩余预算</h3>
+                    <div class="amount" id="remaining-budget">¥ 0.00</div>
+                </div>
+                <div class="stat-box">
+                    <h3>本月消费限额</h3>
+                    <div class="amount" id="monthly-limit">¥ 0.00</div>
+                </div>
+                <div class="stat-box">
+                    <h3>当前日期</h3>
+                    <div class="amount" id="current-date">2023-11-01</div>
+                </div>
+            </div>
+            
+            <div id="alert-container"></div>
+            
+            <div class="app-container">
+                <div class="card">
+                    <h2><i class="fas fa-plus-circle"></i> 添加新记录</h2>
+                    <div class="form-group">
+                        <label for="expense-date">日期</label>
+                        <input type="date" id="expense-date" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="expense-category">类别</label>
+                        <select id="expense-category" class="form-control">
+                            <option value="餐饮">餐饮</option>
+                            <option value="学习用品">学习用品</option>
+                            <option value="交通">交通</option>
+                            <option value="娱乐">娱乐</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-category">或添加新类别</label>
+                        <input type="text" id="new-category" class="form-control" placeholder="输入新类别名称">
+                    </div>
+                    <div class="form-group">
+                        <label for="expense-description">内容描述</label>
+                        <input type="text" id="expense-description" class="form-control" placeholder="例如：食堂午餐、购买教材等">
+                    </div>
+                    <div class="form-group">
+                        <label for="expense-amount">金额 (¥)</label>
+                        <input type="number" id="expense-amount" class="form-control" placeholder="0.00" step="0.01">
+                    </div>
+                    <button class="btn btn-primary" id="add-expense">
+                        <i class="fas fa-save"></i> 添加记录
+                    </button>
+                </div>
+                
+                <div class="card">
+                    <h2><i class="fas fa-chart-pie"></i> 本月消费分布</h2>
+                    <div class="chart-container">
+                        <canvas id="overview-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="expenses">
+            <div class="card">
+                <h2><i class="fas fa-history"></i> 消费记录</h2>
+                
+                <div class="search-box">
+                    <input type="text" id="search-input" class="form-control" placeholder="搜索消费记录...">
+                    <select id="category-filter" class="form-control">
+                        <option value="">所有类别</option>
+                    </select>
+                    <button class="btn btn-primary" id="search-btn">
+                        <i class="fas fa-search"></i> 搜索
+                    </button>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>类别</th>
+                            <th>内容</th>
+                            <th>金额</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenses-table">
+                        <!-- 记录将在这里动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="reports">
+            <div class="card">
+                <h2><i class="fas fa-chart-line"></i> 月度消费报表</h2>
+                
+                <div class="report-controls">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="report-month">选择月份</label>
+                        <input type="month" id="report-month" class="form-control">
+                    </div>
+                    <button class="btn btn-primary" id="generate-report" style="align-self: flex-end;">
+                        <i class="fas fa-sync"></i> 生成报表
+                    </button>
+                    <button class="btn btn-success" id="export-excel" style="align-self: flex-end;">
+                        <i class="fas fa-file-excel"></i> 导出Excel
+                    </button>
+                </div>
+                
+                <div class="month-summary" id="month-summary">
+                    <!-- 月度摘要将在这里动态生成 -->
+                </div>
+                
+                <h3>消费类别分析</h3>
+                <div class="chart-container">
+                    <canvas id="category-chart"></canvas>
+                </div>
+                
+                <h3>每日消费趋势</h3>
+                <div class="chart-container">
+                    <canvas id="trend-chart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="settings">
+            <div class="card">
+                <h2><i class="fas fa-cog"></i> 设置与类别</h2>
+                <div class="form-group">
+                    <label for="monthly-limit-input">每月消费限额 (¥)</label>
+                    <div class="limit-form">
+                        <input type="number" id="monthly-limit-input" class="form-control" placeholder="例如：1000">
+                        <button class="btn btn-primary" id="set-limit">设置</button>
+                    </div>
+                </div>
+                
+                <h3>消费类别管理</h3>
+                <div class="category-list" id="category-list">
+                    <!-- 类别将在这里动态生成 -->
+                </div>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="new-category-input">添加新类别</label>
+                    <div class="limit-form">
+                        <input type="text" id="new-category-input" class="form-control" placeholder="输入新类别名称">
+                        <button class="btn btn-primary" id="add-category">添加</button>
+                    </div>
+                </div>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>数据管理</label>
+                    <button class="btn btn-danger" id="export-json">
+                        <i class="fas fa-download"></i> 导出JSON
+                    </button>
+                    <button class="btn btn-success" id="export-excel-all" style="margin-left: 10px;">
+                        <i class="fas fa-file-excel"></i> 导出Excel
+                    </button>
+                    <button class="btn btn-primary" id="import-data" style="margin-left: 10px;">
+                        <i class="fas fa-upload"></i> 导入数据
+                    </button>
+                    <input type="file" id="import-file" style="display: none;" accept=".json">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let overviewChart = null;
+        let categoryChart = null;
+        let trendChart = null;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化应用
+            initApp();
+            
+            // 设置当前日期
+            const today = new Date();
+            document.getElementById('expense-date').value = formatDate(today);
+            document.getElementById('current-date').textContent = formatDate(today, true);
+            document.getElementById('report-month').value = formatDate(today).substring(0, 7);
+            
+            // 添加支出记录
+            document.getElementById('add-expense').addEventListener('click', addExpense);
+            
+            // 设置消费限额
+            document.getElementById('set-limit').addEventListener('click', setMonthlyLimit);
+            
+            // 添加新类别
+            document.getElementById('add-category').addEventListener('click', addNewCategory);
+            
+            // 搜索功能
+            document.getElementById('search-btn').addEventListener('click', filterExpenses);
+            
+            // 生成报表
+            document.getElementById('generate-report').addEventListener('click', generateMonthlyReport);
+            
+            // 导出Excel
+            document.getElementById('export-excel').addEventListener('click', exportMonthlyExcel);
+            document.getElementById('export-excel-all').addEventListener('click', exportAllExcel);
+            
+            // 选项卡切换
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 移除所有active类
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    // 添加active类到当前选项卡
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tab).classList.add('active');
+                    
+                    // 如果是报表选项卡，生成当前月报表
+                    if (this.dataset.tab === 'reports') {
+                        generateMonthlyReport();
+                    }
+                    
+                    // 如果是总览选项卡，更新图表
+                    if (this.dataset.tab === 'overview') {
+                        updateOverviewChart();
+                    }
+                });
+            });
+            
+            // 数据导出
+            document.getElementById('export-json').addEventListener('click', exportToJSON);
+            
+            // 数据导入
+            document.getElementById('import-data').addEventListener('click', function() {
+                document.getElementById('import-file').click();
+            });
+            
+            document.getElementById('import-file').addEventListener('change', importData);
+            
+            // 初始化类别列表
+            updateCategoryList();
+            
+            // 加载支出记录
+            loadExpenses();
+            
+            // 更新统计信息
+            updateStats();
+            
+            // 更新总览图表
+            updateOverviewChart();
+        });
+        
+        // 初始化应用
+        function initApp() {
+            // 初始化本地存储数据
+            if (!localStorage.getItem('expenses')) {
+                localStorage.setItem('expenses', JSON.stringify([]));
+            }
+            
+            if (!localStorage.getItem('categories')) {
+                localStorage.setItem('categories', JSON.stringify(['餐饮', '学习用品', '交通', '娱乐', '其他']));
+            }
+            
+            if (!localStorage.getItem('monthlyLimit')) {
+                localStorage.setItem('monthlyLimit', '1000');
+            }
+            
+            // 设置限额输入框的值
+            document.getElementById('monthly-limit-input').value = localStorage.getItem('monthlyLimit');
+            document.getElementById('monthly-limit').textContent = '¥ ' + parseFloat(localStorage.getItem('monthlyLimit')).toFixed(2);
+        }
+        
+        // 添加支出记录
+        function addExpense() {
+            const date = document.getElementById('expense-date').value;
+            let category = document.getElementById('expense-category').value;
+            const description = document.getElementById('expense-description').value;
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            
+            // 验证输入
+            if (!date || !category || !description || isNaN(amount) || amount <= 0) {
+                showAlert('请填写所有字段，且金额必须大于0', 'warning');
+                return;
+            }
+            
+            // 检查是否输入了新类别
+            const newCategory = document.getElementById('new-category').value.trim();
+            if (newCategory) {
+                category = newCategory;
+                // 添加到类别列表
+                addCategory(newCategory);
+            }
+            
+            // 创建支出对象
+            const expense = {
+                id: Date.now(),
+                date: date,
+                category: category,
+                description: description,
+                amount: amount
+            };
+            
+            // 保存到本地存储
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            expenses.push(expense);
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+            
+            // 清空表单
+            document.getElementById('expense-description').value = '';
+            document.getElementById('expense-amount').value = '';
+            document.getElementById('new-category').value = '';
+            
+            // 更新UI
+            loadExpenses();
+            updateStats();
+            updateOverviewChart();
+            
+            showAlert('支出记录已添加成功！', 'info');
+        }
+        
+        // 加载支出记录
+        function loadExpenses() {
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            const table = document.getElementById('expenses-table');
+            table.innerHTML = '';
+            
+            // 按日期降序排列
+            expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            if (expenses.length === 0) {
+                table.innerHTML = '<tr><td colspan="5" style="text-align: center;">暂无消费记录</td></tr>';
+                return;
+            }
+            
+            expenses.forEach(expense => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${formatDisplayDate(expense.date)}</td>
+                    <td><span class="category-badge">${expense.category}</span></td>
+                    <td>${expense.description}</td>
+                    <td>¥ ${expense.amount.toFixed(2)}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="deleteExpense(${expense.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                table.appendChild(row);
+            });
+            
+            // 更新类别筛选器
+            updateCategoryFilter();
+        }
+        
+        // 删除支出记录
+        function deleteExpense(id) {
+            let expenses = JSON.parse(localStorage.getItem('expenses'));
+            expenses = expenses.filter(expense => expense.id !== id);
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+            
+            loadExpenses();
+            updateStats();
+            updateOverviewChart();
+            
+            showAlert('支出记录已删除', 'info');
+        }
+        
+        // 设置每月消费限额
+        function setMonthlyLimit() {
+            const limitInput = document.getElementById('monthly-limit-input');
+            const limit = parseFloat(limitInput.value);
+            
+            if (isNaN(limit) || limit <= 0) {
+                showAlert('请输入有效的限额金额', 'warning');
+                return;
+            }
+            
+            localStorage.setItem('monthlyLimit', limit);
+            document.getElementById('monthly-limit').textContent = '¥ ' + limit.toFixed(2);
+            
+            updateStats();
+            showAlert('消费限额已更新', 'info');
+        }
+        
+        // 更新统计信息
+        function updateStats() {
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            const monthlyLimit = parseFloat(localStorage.getItem('monthlyLimit'));
+            
+            // 计算本月总支出
+            const currentDate = new Date();
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth() + 1;
+            
+            const monthlyExpenses = expenses.filter(expense => {
+                const expenseDate = new Date(expense.date);
+                return expenseDate.getFullYear() === currentYear && 
+                       (expenseDate.getMonth() + 1) === currentMonth;
+            });
+            
+            const totalSpent = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const remaining = monthlyLimit - totalSpent;
+            
+            document.getElementById('total-spent').textContent = '¥ ' + totalSpent.toFixed(2);
+            document.getElementById('remaining-budget').textContent = '¥ ' + remaining.toFixed(2);
+            document.getElementById('monthly-limit').textContent = '¥ ' + monthlyLimit.toFixed(2);
+            
+            // 检查是否超支
+            const remainingElement = document.getElementById('remaining-budget');
+            if (remaining < 0) {
+                remainingElement.parentElement.classList.add('limit-exceeded');
+                showAlert('警告：您已超出本月消费限额！', 'warning');
+            } else {
+                remainingElement.parentElement.classList.remove('limit-exceeded');
+            }
+        }
+        
+        // 添加新类别
+        function addNewCategory() {
+            const newCategoryInput = document.getElementById('new-category-input');
+            const category = newCategoryInput.value.trim();
+            
+            if (!category) {
+                showAlert('请输入类别名称', 'warning');
+                return;
+            }
+            
+            addCategory(category);
+            newCategoryInput.value = '';
+        }
+        
+        // 添加类别到列表
+        function addCategory(category) {
+            const categories = JSON.parse(localStorage.getItem('categories'));
+            
+            if (categories.includes(category)) {
+                showAlert('该类别已存在', 'warning');
+                return;
+            }
+            
+            categories.push(category);
+            localStorage.setItem('categories', JSON.stringify(categories));
+            
+            updateCategoryList();
+            updateCategoryFilter();
+            
+            // 更新类别选择框
+            const categorySelect = document.getElementById('expense-category');
+            const option = document.createElement('option');
+            option.value = category;
+            option.textContent = category;
+            categorySelect.appendChild(option);
+            
+            showAlert('类别已添加: ' + category, 'info');
+        }
+        
+        // 更新类别列表显示
+        function updateCategoryList() {
+            const categories = JSON.parse(localStorage.getItem('categories'));
+            const categoryList = document.getElementById('category-list');
+            
+            categoryList.innerHTML = '';
+            
+            categories.forEach(category => {
+                const categoryElement = document.createElement('div');
+                categoryElement.className = 'category-item';
+                categoryElement.innerHTML = `
+                    <i class="fas fa-tag"></i> ${category}
+                    <button class="btn btn-danger btn-sm" onclick="removeCategory('${category}')">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                categoryList.appendChild(categoryElement);
+            });
+        }
+        
+        // 移除类别
+        function removeCategory(category) {
+            let categories = JSON.parse(localStorage.getItem('categories'));
+            
+            // 不能移除默认类别
+            const defaultCategories = ['餐饮', '学习用品', '交通', '娱乐', '其他'];
+            if (defaultCategories.includes(category)) {
+                showAlert('不能删除默认类别', 'warning');
+                return;
+            }
+            
+            categories = categories.filter(cat => cat !== category);
+            localStorage.setItem('categories', JSON.stringify(categories));
+            
+            updateCategoryList();
+            updateCategoryFilter();
+            
+            showAlert('类别已删除: ' + category, 'info');
+        }
+        
+        // 更新类别筛选器
+        function updateCategoryFilter() {
+            const categories = JSON.parse(localStorage.getItem('categories'));
+            const categoryFilter = document.getElementById('category-filter');
+            
+            // 清空现有选项（保留"所有类别"选项）
+            categoryFilter.innerHTML = '<option value="">所有类别</option>';
+            
+            categories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categoryFilter.appendChild(option);
+            });
+        }
+        
+        // 筛选支出记录
+        function filterExpenses() {
+            const searchText = document.getElementById('search-input').value.toLowerCase();
+            const selectedCategory = document.getElementById('category-filter').value;
+            
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            const table = document.getElementById('expenses-table');
+            table.innerHTML = '';
+            
+            let filteredExpenses = expenses;
+            
+            // 按搜索文本筛选
+            if (searchText) {
+                filteredExpenses = filteredExpenses.filter(expense => 
+                    expense.description.toLowerCase().includes(searchText) ||
+                    expense.category.toLowerCase().includes(searchText)
+                );
+            }
+            
+            // 按类别筛选
+            if (selectedCategory) {
+                filteredExpenses = filteredExpenses.filter(expense => 
+                    expense.category === selectedCategory
+                );
+            }
+            
+            if (filteredExpenses.length === 0) {
+                table.innerHTML = '<tr><td colspan="5" style="text-align: center;">没有找到匹配的记录</td></tr>';
+                return;
+            }
+            
+            // 显示筛选结果
+            filteredExpenses.forEach(expense => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${formatDisplayDate(expense.date)}</td>
+                    <td><span class="category-badge">${expense.category}</span></td>
+                    <td>${expense.description}</td>
+                    <td>¥ ${expense.amount.toFixed(2)}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="deleteExpense(${expense.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                table.appendChild(row);
+            });
+        }
+        
+        // 生成月度报表
+        function generateMonthlyReport() {
+            const selectedMonth = document.getElementById('report-month').value;
+            if (!selectedMonth) {
+                showAlert('请选择月份', 'warning');
+                return;
+            }
+            
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            const [year, month] = selectedMonth.split('-');
+            
+            // 筛选出选定月份的消费记录
+            const monthlyExpenses = expenses.filter(expense => {
+                const expenseDate = new Date(expense.date);
+                return expenseDate.getFullYear() == year && 
+                       (expenseDate.getMonth() + 1) == month;
+            });
+            
+            // 更新月度摘要
+            updateMonthSummary(monthlyExpenses, selectedMonth);
+            
+            // 生成类别分析图表
+            generateCategoryChart(monthlyExpenses);
+            
+            // 生成消费趋势图表
+            generateTrendChart(monthlyExpenses, year, month);
+        }
+        
+        // 更新月度摘要
+        function updateMonthSummary(expenses, month) {
+            const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const daysInMonth = new Date(month + '-01').getDate();
+            const avgPerDay = total / daysInMonth;
+            const maxExpense = expenses.length > 0 ? Math.max(...expenses.map(e => e.amount)) : 0;
+            const categoryCount = new Set(expenses.map(e => e.category)).size;
+            const expenseDays = new Set(expenses.map(e => e.date)).size;
+            
+            const summaryHTML = `
+                <div class="month-summary-item">
+                    <h4>总消费</h4>
+                    <div class="value">¥ ${total.toFixed(2)}</div>
+                </div>
+                <div class="month-summary-item">
+                    <h4>日均消费</h4>
+                    <div class="value">¥ ${avgPerDay.toFixed(2)}</div>
+                </div>
+                <div class='month-summary-item'>
+                    <h4>最高单笔消费</h4>
+                    <div class='value'>¥ ${maxExpense.toFixed(2)}</div>
+                </div>
+                <div class='month-summary-item'>
+                    <h4>消费类别数</h4>
+                    <div class='value'>${categoryCount}</div>
+                </div>
+                <div class='month-summary-item'>
+                    <h4>消费天数</h4>
+                    <div class='value'>${expenseDays}</div>
+                </div>
+                <div class='month-summary-item'>
+                    <h4>消费笔数</h4>
+                    <div class='value'>${expenses.length}</div>
+                </div>
+            `;
+            
+            document.getElementById('month-summary').innerHTML = summaryHTML;
+        }
+        
+        // 生成类别分析图表
+        function generateCategoryChart(expenses) {
+            const ctx = document.getElementById('category-chart').getContext('2d');
+            
+            // 按类别分组计算总消费
+            const categoryMap = {};
+            expenses.forEach(expense => {
+                if (!categoryMap[expense.category]) {
+                    categoryMap[expense.category] = 0;
+                }
+                categoryMap[expense.category] += expense.amount;
+            });
+            
+            const categories = Object.keys(categoryMap);
+            const amounts = Object.values(categoryMap);
+            
+            // 生成颜色
+            const colors = generateColors(categories.length);
+            
+            // 销毁旧图表
+            if (categoryChart) {
+                categoryChart.destroy();
+            }
+            
+            // 创建新图表
+            categoryChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: amounts,
+                        backgroundColor: colors,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${context.label}: ¥${value.toFixed(2)} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 生成消费趋势图表
+        function generateTrendChart(expenses, year, month) {
+            const ctx = document.getElementById('trend-chart').getContext('2d');
+            
+            // 获取该月的天数
+            const daysInMonth = new Date(year, month, 0).getDate();
+            
+            // 初始化每日消费数据
+            const dailyExpenses = {};
+            for (let i = 1; i <= daysInMonth; i++) {
+                const day = i < 10 ? `0${i}` : i;
+                dailyExpenses[`${year}-${month}-${day}`] = 0;
+            }
+            
+            // 计算每日消费总额
+            expenses.forEach(expense => {
+                if (dailyExpenses.hasOwnProperty(expense.date)) {
+                    dailyExpenses[expense.date] += expense.amount;
+                }
+            });
+            
+            const dates = Object.keys(dailyExpenses);
+            const amounts = Object.values(dailyExpenses);
+            
+            // 销毁旧图表
+            if (trendChart) {
+                trendChart.destroy();
+            }
+            
+            // 创建新图表
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates.map(date => date.split('-')[2]), // 只显示日期
+                    datasets: [{
+                        label: '每日消费金额',
+                        data: amounts,
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(54, 162, 235, 1)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '金额 (¥)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '日期'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新总览图表
+        function updateOverviewChart() {
+            const ctx = document.getElementById('overview-chart').getContext('2d');
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            
+            // 获取当前月份
+            const currentDate = new Date();
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth() + 1;
+            
+            // 筛选本月消费记录
+            const monthlyExpenses = expenses.filter(expense => {
+                const expenseDate = new Date(expense.date);
+                return expenseDate.getFullYear() === currentYear && 
+                       (expenseDate.getMonth() + 1) === currentMonth;
+            });
+            
+            // 按类别分组计算总消费
+            const categoryMap = {};
+            monthlyExpenses.forEach(expense => {
+                if (!categoryMap[expense.category]) {
+                    categoryMap[expense.category] = 0;
+                }
+                categoryMap[expense.category] += expense.amount;
+            });
+            
+            const categories = Object.keys(categoryMap);
+            const amounts = Object.values(categoryMap);
+            
+            // 生成颜色
+            const colors = generateColors(categories.length);
+            
+            // 销毁旧图表
+            if (overviewChart) {
+                overviewChart.destroy();
+            }
+            
+            // 创建新图表
+            overviewChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: amounts,
+                        backgroundColor: colors,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 导出月度Excel报表
+        function exportMonthlyExcel() {
+            const selectedMonth = document.getElementById('report-month').value;
+            if (!selectedMonth) {
+                showAlert('请先选择月份并生成报表', 'warning');
+                return;
+            }
+            
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            const [year, month] = selectedMonth.split('-');
+            
+            // 筛选出选定月份的消费记录
+            const monthlyExpenses = expenses.filter(expense => {
+                const expenseDate = new Date(expense.date);
+                return expenseDate.getFullYear() == year && 
+                       (expenseDate.getMonth() + 1) == month;
+            });
+            
+            if (monthlyExpenses.length === 0) {
+                showAlert('选定月份没有消费记录', 'warning');
+                return;
+            }
+            
+            // 准备Excel数据
+            const excelData = [
+                ['日期', '类别', '内容', '金额(¥)']
+            ];
+            
+            monthlyExpenses.forEach(expense => {
+                excelData.push([
+                    expense.date,
+                    expense.category,
+                    expense.description,
+                    expense.amount
+                ]);
+            });
+            
+            // 计算总计
+            const total = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+            excelData.push(['', '', '总计', total]);
+            
+            // 创建工作簿
+            const ws = XLSX.utils.aoa_to_sheet(excelData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, `${year}年${month}月消费记录`);
+            
+            // 导出文件
+            XLSX.writeFile(wb, `校园记账本_${year}年${month}月消费记录.xlsx`);
+            
+            showAlert('Excel报表导出成功', 'info');
+        }
+        
+        // 导出全部数据为Excel
+        function exportAllExcel() {
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            
+            if (expenses.length === 0) {
+                showAlert('没有消费记录可导出', 'warning');
+                return;
+            }
+            
+            // 准备Excel数据
+            const excelData = [
+                ['日期', '类别', '内容', '金额(¥)']
+            ];
+            
+            expenses.forEach(expense => {
+                excelData.push([
+                    expense.date,
+                    expense.category,
+                    expense.description,
+                    expense.amount
+                ]);
+            });
+            
+            // 计算总计
+            const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            excelData.push(['', '', '总计', total]);
+            
+            // 创建工作簿
+            const ws = XLSX.utils.aoa_to_sheet(excelData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '全部消费记录');
+            
+            // 导出文件
+            XLSX.writeFile(wb, `校园记账本_全部消费记录.xlsx`);
+            
+            showAlert('全部数据Excel导出成功', 'info');
+        }
+        
+        // 导出为JSON
+        function exportToJSON() {
+            const expenses = JSON.parse(localStorage.getItem('expenses'));
+            const categories = JSON.parse(localStorage.getItem('categories'));
+            const monthlyLimit = localStorage.getItem('monthlyLimit');
+            
+            const data = {
+                expenses: expenses,
+                categories: categories,
+                monthlyLimit: monthlyLimit,
+                exportDate: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `校园记账本数据_${formatDate(new Date())}.json`;
+            link.click();
+            
+            showAlert('JSON数据导出成功', 'info');
+        }
+        
+        // 导入数据
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    // 验证数据格式
+                    if (!data.expenses || !data.categories || !data.monthlyLimit) {
+                        throw new Error('无效的数据格式');
+                    }
+                    
+                    // 导入数据
+                    localStorage.setItem('expenses', JSON.stringify(data.expenses));
+                    localStorage.setItem('categories', JSON.stringify(data.categories));
+                    localStorage.setItem('monthlyLimit', data.monthlyLimit);
+                    
+                    // 更新UI
+                    initApp();
+                    updateCategoryList();
+                    loadExpenses();
+                    updateStats();
+                    updateOverviewChart();
+                    
+                    showAlert('数据导入成功', 'info');
+                } catch (error) {
+                    showAlert('导入失败：无效的数据文件', 'warning');
+                    console.error(error);
+                }
+            };
+            reader.readAsText(file);
+            
+            // 清空文件输入，允许再次选择同一文件
+            event.target.value = '';
+        }
+        
+        // 生成颜色数组
+        function generateColors(count) {
+            const colors = [];
+            const hueStep = 360 / count;
+            
+            for (let i = 0; i < count; i++) {
+                const hue = i * hueStep;
+                colors.push(`hsl(${hue}, 70%, 65%)`);
+            }
+            
+            return colors;
+        }
+        
+        // 显示提示信息
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alert-container');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `
+                <i class="fas fa-${type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+            
+            alertContainer.appendChild(alert);
+            
+            // 5秒后自动消失
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+        
+        // 格式化日期为YYYY-MM-DD
+        function formatDate(date, displayFormat = false) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            
+            if (displayFormat) {
+                return `${year}年${month}月${day}日`;
+            }
+            
+            return `${year}-${month}-${day}`;
+        }
+        
+        // 格式化显示日期
+        function formatDisplayDate(dateString) {
+            const date = new Date(dateString);
+            return formatDate(date, true);
+        }
+    </script>
+</body>
+</html>
